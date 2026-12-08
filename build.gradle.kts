@@ -45,6 +45,7 @@ tasks {
     }
 
     register<Delete>("clean") {
+        description = "Clean the build history"
         dependsOn(*taskSubModules("clean"))
         delete(rootProject.layout.buildDirectory)
     }
