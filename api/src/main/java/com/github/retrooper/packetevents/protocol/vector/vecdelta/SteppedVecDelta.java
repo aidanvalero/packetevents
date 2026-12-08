@@ -160,6 +160,13 @@ public final class SteppedVecDelta implements VecDelta {
         return this.startImmediately;
     }
 
+    /**
+     * Same as {@link #isStartImmediately()}, under the name the Grim 26.4 branch calls
+     */
+    public boolean startImmediately() {
+        return this.startImmediately;
+    }
+
     public static final class DeltaStep {
 
         private final int ticks;
