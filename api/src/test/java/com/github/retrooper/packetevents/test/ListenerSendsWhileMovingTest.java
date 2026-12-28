@@ -33,7 +33,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.MessageToByteEncoder;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -53,9 +53,12 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
     private static final ClientVersion SERVER = ClientVersion.V_1_18_2;
     private static final ClientVersion CLIENT = ClientVersion.V_26_4;
 
+    enum Ping {NONE, SENT, HELD_BACK}
+
+    // Via holds everything back while the client is in the configuration phase, but it moves for it all the same
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void everyPacketGoesThroughVia(boolean sendsSomething) throws Exception {
+    @EnumSource(Ping.class)
+    void everyPacketGoesThroughVia(Ping ping) throws Exception {
         PacketEvents.getAPI().load();
         // no server to look these up on
         SpigotReflectionUtil.BYTE_BUF_CLASS = ByteBuf.class;
@@ -69,7 +72,7 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
         serverVersion.set(manager, ServerVersion.V_1_18_2);
 
         EmbeddedChannel channel = new EmbeddedChannel();
-        ViaEncoder viaEncoder = new ViaEncoder();
+        ViaEncoder viaEncoder = new ViaEncoder(ping == Ping.HELD_BACK);
         channel.pipeline().addLast("via-decoder", new ViaDecoder());
         channel.pipeline().addLast("via-encoder", viaEncoder);
         channel.pipeline().addLast("decoder", new ChannelInboundHandlerAdapter());
@@ -78,7 +81,7 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
         ProtocolManager.USERS.put(channel.pipeline(), user);
 
         Sent clientVersioned = new Sent(true, null);
-        Sent serverVersioned = new Sent(false, sendsSomething ? channel : null);
+        Sent serverVersioned = new Sent(false, ping != Ping.NONE ? channel : null);
         PacketListenerCommon[] listeners = {clientVersioned, serverVersioned};
         PacketEvents.getAPI().getEventManager().registerListeners(listeners);
         try (MockedStatic<ViaVersionUtil> via = mockStatic(ViaVersionUtil.class)) {
@@ -94,9 +97,9 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
             channel.writeOutbound(packet(PacketType.Play.Server.PLAYER_POSITION_AND_LOOK, SERVER));
             channel.writeOutbound(packet(PacketType.Play.Server.UPDATE_HEALTH, SERVER));
 
-            // what the listener sent goes out first, the teleport is still being handled then
+            // the ping goes out first, the teleport is still being handled then
             List<PacketTypeCommon> sent = new ArrayList<>(Arrays.asList(PacketType.Play.Server.PLAYER_POSITION_AND_LOOK, PacketType.Play.Server.UPDATE_HEALTH));
-            if (sendsSomething) sent.add(0, PacketType.Play.Server.PING);
+            if (ping == Ping.SENT) sent.add(0, PacketType.Play.Server.PING);
             assertEquals(sent, viaEncoder.translated);
             assertEquals(sent, clientVersioned.types);
             for (PacketTypeCommon type : sent) {
@@ -155,7 +158,12 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
     // server's before it translates
     private static final class ViaEncoder extends ChannelOutboundHandlerAdapter {
         private final List<PacketTypeCommon> translated = new ArrayList<>();
+        private final boolean holdsPingsBack;
         private boolean handledCompression;
+
+        private ViaEncoder(boolean holdsPingsBack) {
+            this.holdsPingsBack = holdsPingsBack;
+        }
 
         @Override
         public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
@@ -174,6 +182,11 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
             }
 
             PacketTypeCommon type = PacketType.Play.Server.getById(SERVER, ByteBufHelper.readVarInt(packet));
+            if (this.holdsPingsBack && type == PacketType.Play.Server.PING) {
+                packet.release();
+                promise.setSuccess();
+                return;
+            }
             this.translated.add(type);
             ByteBuf translated = Unpooled.buffer();
             if (compress) ByteBufHelper.writeVarInt(translated, 0);
