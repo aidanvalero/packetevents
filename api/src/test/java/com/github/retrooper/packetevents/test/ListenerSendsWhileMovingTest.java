@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockStatic;
 
-// A 26.4+ client on a server without Paper's compression event (Spigot, Paper up to 1.18.2): the server's compression only
+// A 26.4+ client on a server without Paper's compression event (Spigot, Paper up to 1.19.3): the server's compression only
 // goes in once the client acknowledged ViaVersion's options, so our encoders and Via's all move with the packets after that.
 // If a listener sends something during the first one, Via moves before that first packet got to it
 class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
