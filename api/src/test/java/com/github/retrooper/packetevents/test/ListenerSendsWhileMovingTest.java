@@ -33,12 +33,13 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.MessageToByteEncoder;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,10 +56,13 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
 
     enum Ping {NONE, SENT, HELD_BACK}
 
+    // Another plugin with its own packetevents, injected before or after us
+    enum OtherCopy {NONE, BEFORE_US, AFTER_US}
+
     // Via holds everything back while the client is in the configuration phase, but it moves for it all the same
     @ParameterizedTest
-    @EnumSource(Ping.class)
-    void everyPacketGoesThroughVia(Ping ping) throws Exception {
+    @CsvSource({"NONE, NONE", "SENT, NONE", "HELD_BACK, NONE", "NONE, BEFORE_US", "SENT, BEFORE_US", "NONE, AFTER_US", "SENT, AFTER_US"})
+    void everyPacketGoesThroughVia(Ping ping, OtherCopy otherCopy) throws Exception {
         PacketEvents.getAPI().load();
         // no server to look these up on
         SpigotReflectionUtil.BYTE_BUF_CLASS = ByteBuf.class;
@@ -87,7 +91,10 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
         try (MockedStatic<ViaVersionUtil> via = mockStatic(ViaVersionUtil.class)) {
             via.when(ViaVersionUtil::getDecoderName).thenReturn("via-decoder");
             via.when(ViaVersionUtil::getEncoderName).thenReturn("via-encoder");
+            OtherEncoder other = new OtherEncoder();
+            if (otherCopy == OtherCopy.BEFORE_US) channel.pipeline().addBefore("encoder", "other-encoder", other);
             PacketHandlerRelocation.inject(channel, user, Slot.NORMAL, PreViaState.NORMAL);
+            if (otherCopy == OtherCopy.AFTER_US) channel.pipeline().addBefore("encoder", "other-encoder", other);
             PacketHandlerRelocation.inject(channel, user, Slot.PRE_VIA, PreViaState.PRE_VIA);
             // what our listener does on Set Compression, then what the server does once Via lets that write complete
             new SpigotChannelInjector().setCompressionEnabled(channel);
@@ -102,6 +109,10 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
             if (ping == Ping.SENT) sent.add(0, PacketType.Play.Server.PING);
             assertEquals(sent, viaEncoder.translated);
             assertEquals(sent, clientVersioned.types);
+            // if it's closer to the server it had the teleport before we answered it
+            List<PacketTypeCommon> seen = new ArrayList<>(sent);
+            if (ping == Ping.SENT && otherCopy == OtherCopy.AFTER_US) Collections.swap(seen, 0, 1);
+            assertEquals(otherCopy == OtherCopy.NONE ? Collections.emptyList() : seen, other.types);
             for (PacketTypeCommon type : sent) {
                 ByteBuf written = channel.readOutbound();
                 assertEquals(0, ByteBufHelper.readVarInt(written), "compressed once, too short to be deflated");
@@ -151,6 +162,33 @@ class ListenerSendsWhileMovingTest extends BaseDummyAPITest {
             if (this.answer != null && event.getPacketType() == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK) {
                 this.answer.write(packet(PacketType.Play.Server.PING, SERVER));
             }
+        }
+    }
+
+    // Another copy of packetevents, moves the same way ours does
+    private static final class OtherEncoder extends ChannelOutboundHandlerAdapter {
+        private final List<PacketTypeCommon> types = new ArrayList<>();
+        private boolean handledCompression;
+
+        @Override
+        public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+            ByteBuf packet = (ByteBuf) msg;
+            ChannelPipeline pipeline = ctx.pipeline();
+            if (!this.handledCompression) {
+                this.handledCompression = true;
+                packet = (ByteBuf) CustomPipelineUtil.callDecode(pipeline.get("decompress"), ctx, packet).get(0);
+                ((ByteBuf) msg).release();
+                List<String> names = pipeline.names();
+                pipeline.remove("other-encoder");
+                pipeline.addAfter(names.indexOf("via-encoder") > names.indexOf("compress") ? "via-encoder" : "compress", "other-encoder", this);
+            }
+            this.types.add(PacketType.Play.Server.getById(SERVER, ByteBufHelper.readVarInt(packet.duplicate())));
+            pipeline.context("other-encoder").write(packet, promise);
+        }
+
+        @Override
+        public boolean isSharable() {
+            return true;
         }
     }
 

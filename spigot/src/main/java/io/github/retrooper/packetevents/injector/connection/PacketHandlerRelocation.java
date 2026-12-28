@@ -79,6 +79,10 @@ public final class PacketHandlerRelocation {
     }
 
     public static void inject(Channel channel, User user, Slot slot, PreViaState state) {
+        inject(channel, user, slot, state, null);
+    }
+
+    private static void inject(Channel channel, User user, Slot slot, PreViaState state, @Nullable String encoderPredecessor) {
         ChannelPipeline pipeline = channel.pipeline();
         String decoderName = slot.decoderName();
         String encoderName = slot.encoderName();
@@ -140,9 +144,12 @@ public final class PacketHandlerRelocation {
                     "Relocating " + slot + " handlers, pipeline: " + pipeline.names());
         }
         try {
-            pipeline
-                    .addBefore(decoderTarget, decoderName, decoder)
-                    .addBefore(encoderTarget, encoderName, encoder);
+            pipeline.addBefore(decoderTarget, decoderName, decoder);
+            if (encoderPredecessor != null) {
+                pipeline.addAfter(encoderPredecessor, encoderName, encoder);
+            } else {
+                pipeline.addBefore(encoderTarget, encoderName, encoder);
+            }
         } catch (NoSuchElementException exception) {
             encoder.releaseQueuedMessages(channel);
             throw new IllegalStateException("PacketEvents failed to add the " + slot
@@ -227,7 +234,11 @@ public final class PacketHandlerRelocation {
             decompressed = true;
         }
 
-        inject(ctx.channel(), user, slot);
+        // Right behind the compressor, or behind Via's encoder if that has moved already. The packet goes on from there, and
+        // if we were closer to the server other copies of packetevents could be in between and handle it a second time
+        String viaEncoder = ViaVersionUtil.getEncoderName();
+        boolean viaMoved = slot == Slot.NORMAL && viaEncoder != null && handlers.indexOf(viaEncoder) > compressIndex;
+        inject(ctx.channel(), user, slot, ((PacketEventsEncoder) ctx.handler()).preVia, viaMoved ? viaEncoder : COMPRESS_NAME);
         return decompressed;
     }
 
