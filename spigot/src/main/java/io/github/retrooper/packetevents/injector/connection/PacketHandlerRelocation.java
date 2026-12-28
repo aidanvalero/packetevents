@@ -204,6 +204,9 @@ public final class PacketHandlerRelocation {
         }
     }
 
+    /**
+     * @return whether the packet got decompressed, so it has to go on from our new place in front of the compressor
+     */
     public static boolean relocateForCompression(
             ChannelHandlerContext ctx, User user, Slot slot, ByteBuf buffer
     ) throws InvocationTargetException {
@@ -215,30 +218,17 @@ public final class PacketHandlerRelocation {
             return false;
         }
 
-        boolean needsRecompression = false;
+        boolean decompressed = false;
         ClientVersion clientVersion = user.getClientVersion();
         if (slot != Slot.PRE_VIA
                 || clientVersion == null
                 || clientVersion.isNewerThanOrEquals(ClientVersion.V_1_8)) {
             decompressBuffer(ctx, buffer);
-            needsRecompression = true;
+            decompressed = true;
         }
 
         inject(ctx.channel(), user, slot);
-        return needsRecompression;
-    }
-
-    public static void compressBuffer(ChannelHandlerContext ctx, ByteBuf buffer) throws InvocationTargetException {
-        ChannelHandler compressor = ctx.pipeline().get(COMPRESS_NAME);
-        ByteBuf compressed = ctx.alloc().buffer();
-        try {
-            if (compressor != null) {
-                CustomPipelineUtil.callEncode(compressor, ctx, buffer, compressed);
-            }
-        } finally {
-            buffer.clear().writeBytes(compressed);
-            compressed.release();
-        }
+        return decompressed;
     }
 
     /**

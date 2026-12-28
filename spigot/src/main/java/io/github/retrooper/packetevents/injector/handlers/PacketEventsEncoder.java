@@ -176,7 +176,7 @@ public class PacketEventsEncoder extends ChannelOutboundHandlerAdapter {
                 }
                 this.maybeExpectViaBackwardsFramedLogin(ctx, (ByteBuf) msg);
                 this.maybeRelocateForViaCompressionOptions(ctx);
-                boolean needsRecompression = this.maybeRelocateForCompression(ctx, (ByteBuf) msg);
+                boolean movedInFrontOfCompressor = this.maybeRelocateForCompression(ctx, (ByteBuf) msg);
                 ConnectionState connectionState = this.preVia == PreViaState.PRE_VIA ? this.user.getClientEncoderState() : this.user.getEncoderState();
                 this.handleClientBoundPacket(ctx.channel(), this.user, this.player, (ByteBuf) msg,
                         this.preVia != PreViaState.PRE_VIA, connectionState, this.preVia == PreViaState.PRE_VIA, this.promise);
@@ -203,11 +203,11 @@ public class PacketEventsEncoder extends ChannelOutboundHandlerAdapter {
                     }
                 }
 
-                if (needsRecompression) {
-                    PacketHandlerRelocation.compressBuffer(ctx, (ByteBuf) msg);
-                }
-
-                ctx.write(msg, promise);
+                // Go on from our new place. If a listener sent something in the meantime Via may have moved as well,
+                // and from the old one the packet would go past it
+                ChannelHandlerContext next = movedInFrontOfCompressor
+                        ? ctx.pipeline().context(PacketHandlerRelocation.slotOf(this.preVia).encoderName()) : ctx;
+                next.write(msg, promise);
                 handled = true;
             } finally {
                 if (!handled) {
