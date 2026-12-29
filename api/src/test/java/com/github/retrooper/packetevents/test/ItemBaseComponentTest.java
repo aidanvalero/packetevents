@@ -69,13 +69,19 @@ public class ItemBaseComponentTest extends BaseDummyAPITest {
     }
 
     @Test
-    @DisplayName("Versions without dedicated component files inherit prior base components")
-    public void testInheritedBaseComponentsFor26_4_1() {
+    @DisplayName("Versions without dedicated component files inherit base components")
+    public void testInheritedBaseComponents() {
         StaticComponentMap sword264 = ItemTypes.DIAMOND_SWORD.getComponents(ClientVersion.V_26_4);
         StaticComponentMap sword2641 = ItemTypes.DIAMOND_SWORD.getComponents(ClientVersion.V_26_4_1);
         assertEquals(1, sword2641.get(ComponentTypes.MAX_STACK_SIZE));
         assertEquals(1561, sword2641.get(ComponentTypes.MAX_DAMAGE));
         assertSame(sword264, sword2641);
+
+        // Verify backward-fill for pre-1.20.5 versions as well
+        assertSame(
+                ItemTypes.DIAMOND_SWORD.getComponents(ClientVersion.V_1_20_5),
+                ItemTypes.DIAMOND_SWORD.getComponents(ClientVersion.V_1_20_3)
+        );
 
         for (ItemType itemType : ItemTypes.values()) {
             assertSame(
