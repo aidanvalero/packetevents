@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>com.github.retrooper</groupId>
+  <artifactId>packetevents-api</artifactId>
+  <versioning>
+    <latest>2.15.2+40085299b-SNAPSHOT</latest>
+    <versions>
+      <version>2.15.2+40085299b-SNAPSHOT</version>
+    </versions>
+    <lastUpdated>20261229092621</lastUpdated>
+  </versioning>
+</metadata>

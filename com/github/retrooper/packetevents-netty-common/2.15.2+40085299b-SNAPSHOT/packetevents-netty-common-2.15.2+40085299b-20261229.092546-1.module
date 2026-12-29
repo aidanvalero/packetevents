@@ -1,0 +1,118 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.retrooper",
+    "module": "packetevents-netty-common",
+    "version": "2.15.2+40085299b-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "io.netty",
+          "module": "netty-all",
+          "version": {
+            "requires": "4.1.72.Final"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT.jar",
+          "url": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT.jar",
+          "size": 15535,
+          "sha512": "e01f92cc4b99f81f097e037a603dea808313569841b2e772e502cdb37bc1eb6f125017dd6be10e2e5aecbb07cf402ed9707a665f0abafef12f0d0d10101572b2",
+          "sha256": "d5a9a2c1e4fc5d8fad48861c48277d207726b68c493af45d785b136b5743606b",
+          "sha1": "eccf5bfcf1cf147a633317d01cd073a68541a701",
+          "md5": "525faea8fb6d2096377368e89f94307f"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 8,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.retrooper",
+          "module": "packetevents-api",
+          "version": {
+            "requires": "2.15.2+40085299b-SNAPSHOT"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT.jar",
+          "url": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT.jar",
+          "size": 15535,
+          "sha512": "e01f92cc4b99f81f097e037a603dea808313569841b2e772e502cdb37bc1eb6f125017dd6be10e2e5aecbb07cf402ed9707a665f0abafef12f0d0d10101572b2",
+          "sha256": "d5a9a2c1e4fc5d8fad48861c48277d207726b68c493af45d785b136b5743606b",
+          "sha1": "eccf5bfcf1cf147a633317d01cd073a68541a701",
+          "md5": "525faea8fb6d2096377368e89f94307f"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT-sources.jar",
+          "url": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT-sources.jar",
+          "size": 12824,
+          "sha512": "600dc7f0d2f9bebdb83b712721e7e141151b08ce5674b1ecbfeaaa6d2f2906f8a0578f5d0b4eb1d0516ad2fa198d6169bc1a7404f012f8beef754859d9a31f9d",
+          "sha256": "19f5856e8089f48c8fe0033dcf51bd58f446baf927d60a6c1fc12b49e534d1d6",
+          "sha1": "9e72a451a25e8746fe716e17cc9dae30926c5014",
+          "md5": "fa2f9a0c96d0aa4e51414cb5bcdd424f"
+        }
+      ]
+    },
+    {
+      "name": "javadocElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT-javadoc.jar",
+          "url": "packetevents-netty-common-2.15.2+40085299b-SNAPSHOT-javadoc.jar",
+          "size": 456,
+          "sha512": "0cec2011df43f556c5ca572a62578c83c27fb55a3bcd4666406621908cdc30f3441c502147c47085d18ccea0bcf1515a6107a387b8dfeb5b64ce1e8d25f2f316",
+          "sha256": "77d2959a107845d9f102ee661467cf3d839b6018864f80289149d7ec353e6401",
+          "sha1": "528fd011926e644b0f2770cb6ef0e23a31a2ee65",
+          "md5": "9bb57303036607dfa53b42089e88f977"
+        }
+      ]
+    }
+  ]
+}
